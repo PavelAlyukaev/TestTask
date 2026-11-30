@@ -1,0 +1,81 @@
+name: Windows CI/CD
+
+on:
+  push:
+    branches:
+      - master
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Windows application
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up MSYS2 MinGW64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-qt6-base
+            mingw-w64-x86_64-sqlite3
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=/mingw64/bin/g++.exe -DCMAKE_PREFIX_PATH=/mingw64
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Assemble application package
+        run: |
+          mkdir -p build/package
+          cp build/FileDatabase.exe build/package/
+          windeployqt.exe --release --compiler-runtime --no-translations --dir build/package build/package/FileDatabase.exe
+          cp /mingw64/bin/libsqlite3-0.dll build/package/
+
+      - name: Create ZIP archive
+        shell: pwsh
+        run: Compress-Archive -Path build/package/* -DestinationPath build/FileDatabase-windows-x64.zip -Force
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FileDatabase-windows-x64
+          path: build/FileDatabase-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows package
+        uses: actions/download-artifact@v4
+        with:
+          name: FileDatabase-windows-x64
+          path: dist
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/FileDatabase-windows-x64.zip --title "$GITHUB_REF_NAME" --generate-notes
