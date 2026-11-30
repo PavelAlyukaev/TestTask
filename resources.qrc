@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/sql">
+    <file alias="001_initial_schema.sql">sql/001_initial_schema.sql</file>
+  </qresource>
+</RCC>

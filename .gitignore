@@ -1,0 +1,30 @@
+# Секреты
+.env
+.env.*
+
+# Зависимости и сборка
+node_modules/
+target/
+build/
+dist/
+.venv/
+
+# ОС и IDE
+.DS_Store
+.idea/
+*.textClipping
+
+# Ключи
+*.pem
+*.key
+*.pfx
+*.p12
+id_rsa*
+id_ed25519*
+id_ecdsa*
+credentials*
+secrets.*
+.npmrc
+.pypirc
+.aws/
+.ssh/
